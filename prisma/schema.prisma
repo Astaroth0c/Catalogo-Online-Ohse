@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Loja / Empresa administradora do catálogo (ex: Ohse Distribuidora)
+model Store {
+  id              String   @id @default(cuid())
+  name            String                   // Nome da loja (ex: Ohse Distribuidora)
+  slug            String   @unique         // Identificador público do catálogo (ex: ohse)
+  tagline         String?                  // Slogan/legenda curta
+  logoUrl         String?                  // URL da logo enviada
+  coverTitle      String?                  // Título da capa do catálogo
+  coverSubtitle   String?                  // Subtítulo da capa
+  primaryColor    String   @default("#e8590c") // Cor primária da marca
+  secondaryColor  String   @default("#1c1c1c") // Cor secundária
+  whatsappNumber  String?                  // Número para receber pedidos (ex: 5511999999999)
+  email           String   @unique
+  passwordHash    String
+  city            String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  products        Product[]
+  orders          Order[]
+}
+
+// Produto do catálogo
+model Product {
+  id          String   @id @default(cuid())
+  storeId     String
+  name        String
+  description String?
+  price       Float
+  oldPrice    Float?                       // Preço anterior (para mostrar "de R$X por R$Y")
+  imageUrl    String?
+  category    String?
+  unit        String?                      // Unidade (cx, un, kg, pct)
+  active      Boolean  @default(true)      // Se aparece no catálogo público
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+// Pedido de orçamento enviado pelo cliente (registrado ao enviar no WhatsApp)
+model Order {
+  id           String   @id @default(cuid())
+  storeId      String
+  customerName String?                  // Nome do cliente (opcional)
+  items        String                   // JSON: [{id, name, price, qty, unit}]
+  total        Float
+  status       String   @default("pendente") // pendente | atendido
+  createdAt    DateTime @default(now())
+
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
